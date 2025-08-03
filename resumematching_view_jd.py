@@ -96,7 +96,7 @@ Job Description:
 
 # --- Streamlit UI ---
 st.set_page_config(page_title="TalentAlign AI", layout="wide")
-st.title("💼 TalentAlign AI — Resume Matcher (GPT-Based)")
+st.title("💼  Resume Matcher with Job Descriptions")
 
 tab1, tab2, tab3 = st.tabs(["🧾 Resume Matching", "📚 View JDs", "📄 Upload JD"])
 
