@@ -1,0 +1,60 @@
+import os
+import uuid
+import json
+import fitz  # PyMuPDF
+import requests
+from sentence_transformers import SentenceTransformer
+
+# Qdrant and Model Configuration
+QDRANT_URL = "https://qdrant-az-dev.smartx.services"
+COLLECTION_NAME = "my_collection"
+API_KEY = "smartx-dev"
+JDS_FOLDER = "./jds"
+
+# Load embedding model
+model = SentenceTransformer("all-MiniLM-L6-v2")  # Embedding dimension = 384
+
+# Function: Extract text from PDF
+def extract_text_from_pdf(pdf_path):
+    with fitz.open(pdf_path) as doc:
+        return "\n".join(page.get_text() for page in doc)
+
+# Function: Upload vector to Qdrant
+def upload_to_qdrant(text, metadata):
+    vector = model.encode(text).tolist()  # Single vector
+    payload = {
+        "points": [
+            {
+                "id": str(uuid.uuid4()),
+                "vector": vector,
+                "payload": metadata
+            }
+        ]
+    }
+
+    headers = {
+        "Content-Type": "application/json",
+        "api-key": API_KEY
+    }
+
+    response = requests.put(
+        f"{QDRANT_URL}/collections/{COLLECTION_NAME}/points",
+        headers=headers,
+        data=json.dumps(payload)
+    )
+
+    if response.status_code == 200:
+        print(f"✅ Uploaded: {metadata['file_name']}")
+    else:
+        print(f"❌ Failed: {metadata['file_name']} - {response.text}")
+
+# Loop through all PDFs in the folder
+for filename in os.listdir(JDS_FOLDER):
+    if filename.endswith(".pdf"):
+        file_path = os.path.join(JDS_FOLDER, filename)
+        extracted_text = extract_text_from_pdf(file_path)
+        metadata = {
+            "file_name": filename,
+            "text": extracted_text[:1000]  # Optional: store only a snippet
+        }
+        upload_to_qdrant(extracted_text, metadata)
