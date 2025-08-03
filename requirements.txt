@@ -1,0 +1,8 @@
+streamlit
+openai
+qdrant-client
+PyPDF2
+requests
+uuid
+json
+re
